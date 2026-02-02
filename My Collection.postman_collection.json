@@ -1,0 +1,460 @@
+{
+  "info": {
+    "_postman_id": "2dee6304-ff0e-433d-942b-32e26e37ccc9",
+    "name": "My Collection",
+    "description": "### Welcome to Postman! This is your first collection. \n\nCollections are your starting point for building and testing APIs. You can use this one to:\n\n• Group related requests\n• Test your API in real-world scenarios\n• Document and share your requests\n\nUpdate the name and overview whenever you’re ready to make it yours.\n\n[Learn more about Postman Collections.](https://learning.postman.com/docs/collections/collections-overview/)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "51661887",
+    "_collection_link": "https://go.postman.co/collection/51661887-2dee6304-ff0e-433d-942b-32e26e37ccc9?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Get data",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": ""
+        },
+        "description": "This is a GET request and it is used to \"get\" data from an endpoint. There is no request body for a GET request, but you can use query parameters to help specify the resource you want data on (e.g., in this request, we have `id=1`).\n\nA successful GET response will have a `200 OK` status, and should include some kind of response body - for example, HTML web content or JSON data."
+      },
+      "response": []
+    },
+    {
+      "name": "Post data",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Successful POST request\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n\t\"name\": \"Add your name in the body\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": ""
+        },
+        "description": "This is a POST request, submitting data to an API via the request body. This request submits JSON data, and the data is reflected in the response.\n\nA successful POST request typically returns a `200 OK` or `201 Created` response code."
+      },
+      "response": []
+    },
+    {
+      "name": "http://localhost:8080/api/accounts\n",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Parse request body to get sent values",
+              "let requestBody;",
+              "try {",
+              "    requestBody = JSON.parse(pm.request.body.raw);",
+              "} catch (e) {",
+              "    requestBody = {};",
+              "}",
+              "",
+              "const responseBody = pm.response.text();",
+              "",
+              "// Handle 404 response - likely URL issue",
+              "if (pm.response.code === 404) {",
+              "    pm.test(\"URL path should be correct (check for trailing newline/whitespace)\", function () {",
+              "        const requestUrl = pm.request.url.toString();",
+              "        const hasTrailingWhitespace = /\\s$/.test(requestUrl);",
+              "        pm.expect(hasTrailingWhitespace, \"URL contains trailing newline or whitespace - please trim the URL\").to.be.false;",
+              "    });",
+              "    ",
+              "    pm.test(\"404 Not Found - Check endpoint path\", function () {",
+              "        pm.expect.fail(\"Received 404 Not Found. Response: \" + responseBody);",
+              "    });",
+              "} else {",
+              "    // Test 1: Status code is 200 or 201",
+              "    pm.test(\"Status code is 200 or 201\", function () {",
+              "        pm.expect(pm.response.code, \"Expected 200 or 201 but got \" + pm.response.code + \". Response: \" + responseBody).to.be.oneOf([200, 201]);",
+              "    });",
+              "",
+              "    // Test 2: Response time is under 1000ms",
+              "    pm.test(\"Response time is under 1000ms\", function () {",
+              "        pm.expect(pm.response.responseTime, \"Response time was \" + pm.response.responseTime + \"ms\").to.be.below(1000);",
+              "    });",
+              "",
+              "    // Test 3: Response body is valid JSON",
+              "    pm.test(\"Response body is valid JSON\", function () {",
+              "        let jsonData;",
+              "        try {",
+              "            jsonData = pm.response.json();",
+              "            pm.expect(jsonData).to.be.an(\"object\");",
+              "        } catch (e) {",
+              "            pm.expect.fail(\"Response is not valid JSON. Response: \" + responseBody);",
+              "        }",
+              "    });",
+              "",
+              "    // Test 4: Response contains numeric 'id'",
+              "    pm.test(\"Response contains numeric 'id'\", function () {",
+              "        let jsonData;",
+              "        try {",
+              "            jsonData = pm.response.json();",
+              "        } catch (e) {",
+              "            pm.expect.fail(\"Cannot parse JSON. Response: \" + responseBody);",
+              "            return;",
+              "        }",
+              "        pm.expect(jsonData).to.have.property(\"id\");",
+              "        pm.expect(typeof jsonData.id, \"Expected 'id' to be a number but got \" + typeof jsonData.id + \". Response: \" + responseBody).to.equal(\"number\");",
+              "    });",
+              "",
+              "    // Test 5: Response contains string 'accountHolderName' matching sent value or present",
+              "    pm.test(\"Response contains valid 'accountHolderName'\", function () {",
+              "        let jsonData;",
+              "        try {",
+              "            jsonData = pm.response.json();",
+              "        } catch (e) {",
+              "            pm.expect.fail(\"Cannot parse JSON. Response: \" + responseBody);",
+              "            return;",
+              "        }",
+              "        pm.expect(jsonData, \"Response missing 'accountHolderName'. Response: \" + responseBody).to.have.property(\"accountHolderName\");",
+              "        pm.expect(typeof jsonData.accountHolderName, \"Expected 'accountHolderName' to be a string. Response: \" + responseBody).to.equal(\"string\");",
+              "        ",
+              "        // If we have the sent value, verify it matches",
+              "        if (requestBody.accountHolderName) {",
+              "            pm.expect(jsonData.accountHolderName, \"accountHolderName mismatch. Expected: \" + requestBody.accountHolderName + \", Got: \" + jsonData.accountHolderName).to.equal(requestBody.accountHolderName);",
+              "        }",
+              "    });",
+              "",
+              "    // Test 6: Response contains numeric 'balance' >= 0",
+              "    pm.test(\"Response contains numeric 'balance' >= 0\", function () {",
+              "        let jsonData;",
+              "        try {",
+              "            jsonData = pm.response.json();",
+              "        } catch (e) {",
+              "            pm.expect.fail(\"Cannot parse JSON. Response: \" + responseBody);",
+              "            return;",
+              "        }",
+              "        pm.expect(jsonData, \"Response missing 'balance'. Response: \" + responseBody).to.have.property(\"balance\");",
+              "        pm.expect(typeof jsonData.balance, \"Expected 'balance' to be a number but got \" + typeof jsonData.balance + \". Response: \" + responseBody).to.equal(\"number\");",
+              "        pm.expect(jsonData.balance, \"Balance should be >= 0 but got \" + jsonData.balance).to.be.at.least(0);",
+              "    });",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"accountHolderName\" :\"Suresh\",\r\n    \"balance\" : 100000\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/accounts\n",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "accounts\n"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "http://localhost:8080/api/accounts",
+          "originalRequest": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"accountHolderName\" :\"Suresh\",\r\n    \"balance\" : 100000\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/accounts\n",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "accounts\n"
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": null,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "Date",
+              "value": "Tue, 20 Jan 2026 13:46:29 GMT"
+            },
+            {
+              "key": "Keep-Alive",
+              "value": "timeout=60"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n    \"timestamp\": \"2026-01-20T13:46:29.571Z\",\n    \"status\": 404,\n    \"error\": \"Not Found\",\n    \"path\": \"/api/accounts%0A\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "http://localhost:8080/api/accounts\n",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Parse request body to get sent values",
+              "let requestBody;",
+              "try {",
+              "    requestBody = JSON.parse(pm.request.body.raw);",
+              "} catch (e) {",
+              "    requestBody = {};",
+              "}",
+              "",
+              "const responseBody = pm.response.text();",
+              "",
+              "// Handle 404 response - likely URL issue",
+              "if (pm.response.code === 404) {",
+              "    pm.test(\"URL path should be correct (check for trailing newline/whitespace)\", function () {",
+              "        const requestUrl = pm.request.url.toString();",
+              "        const hasTrailingWhitespace = /\\s$/.test(requestUrl);",
+              "        pm.expect(hasTrailingWhitespace, \"URL contains trailing newline or whitespace - please trim the URL\").to.be.false;",
+              "    });",
+              "    ",
+              "    pm.test(\"404 Not Found - Check endpoint path\", function () {",
+              "        pm.expect.fail(\"Received 404 Not Found. Response: \" + responseBody);",
+              "    });",
+              "} else {",
+              "    // Test 1: Status code is 200 or 201",
+              "    pm.test(\"Status code is 200 or 201\", function () {",
+              "        pm.expect(pm.response.code, \"Expected 200 or 201 but got \" + pm.response.code + \". Response: \" + responseBody).to.be.oneOf([200, 201]);",
+              "    });",
+              "",
+              "    // Test 2: Response time is under 1000ms",
+              "    pm.test(\"Response time is under 1000ms\", function () {",
+              "        pm.expect(pm.response.responseTime, \"Response time was \" + pm.response.responseTime + \"ms\").to.be.below(1000);",
+              "    });",
+              "",
+              "    // Test 3: Response body is valid JSON",
+              "    pm.test(\"Response body is valid JSON\", function () {",
+              "        let jsonData;",
+              "        try {",
+              "            jsonData = pm.response.json();",
+              "            pm.expect(jsonData).to.be.an(\"object\");",
+              "        } catch (e) {",
+              "            pm.expect.fail(\"Response is not valid JSON. Response: \" + responseBody);",
+              "        }",
+              "    });",
+              "",
+              "    // Test 4: Response contains numeric 'id'",
+              "    pm.test(\"Response contains numeric 'id'\", function () {",
+              "        let jsonData;",
+              "        try {",
+              "            jsonData = pm.response.json();",
+              "        } catch (e) {",
+              "            pm.expect.fail(\"Cannot parse JSON. Response: \" + responseBody);",
+              "            return;",
+              "        }",
+              "        pm.expect(jsonData).to.have.property(\"id\");",
+              "        pm.expect(typeof jsonData.id, \"Expected 'id' to be a number but got \" + typeof jsonData.id + \". Response: \" + responseBody).to.equal(\"number\");",
+              "    });",
+              "",
+              "    // Test 5: Response contains string 'accountHolderName' matching sent value or present",
+              "    pm.test(\"Response contains valid 'accountHolderName'\", function () {",
+              "        let jsonData;",
+              "        try {",
+              "            jsonData = pm.response.json();",
+              "        } catch (e) {",
+              "            pm.expect.fail(\"Cannot parse JSON. Response: \" + responseBody);",
+              "            return;",
+              "        }",
+              "        pm.expect(jsonData, \"Response missing 'accountHolderName'. Response: \" + responseBody).to.have.property(\"accountHolderName\");",
+              "        pm.expect(typeof jsonData.accountHolderName, \"Expected 'accountHolderName' to be a string. Response: \" + responseBody).to.equal(\"string\");",
+              "        ",
+              "        // If we have the sent value, verify it matches",
+              "        if (requestBody.accountHolderName) {",
+              "            pm.expect(jsonData.accountHolderName, \"accountHolderName mismatch. Expected: \" + requestBody.accountHolderName + \", Got: \" + jsonData.accountHolderName).to.equal(requestBody.accountHolderName);",
+              "        }",
+              "    });",
+              "",
+              "    // Test 6: Response contains numeric 'balance' >= 0",
+              "    pm.test(\"Response contains numeric 'balance' >= 0\", function () {",
+              "        let jsonData;",
+              "        try {",
+              "            jsonData = pm.response.json();",
+              "        } catch (e) {",
+              "            pm.expect.fail(\"Cannot parse JSON. Response: \" + responseBody);",
+              "            return;",
+              "        }",
+              "        pm.expect(jsonData, \"Response missing 'balance'. Response: \" + responseBody).to.have.property(\"balance\");",
+              "        pm.expect(typeof jsonData.balance, \"Expected 'balance' to be a number but got \" + typeof jsonData.balance + \". Response: \" + responseBody).to.equal(\"number\");",
+              "        pm.expect(jsonData.balance, \"Balance should be >= 0 but got \" + jsonData.balance).to.be.at.least(0);",
+              "    });",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"accountHolderName\" :\"Suresh\",\r\n    \"balance\" : 100000\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/accounts",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "accounts"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "http://localhost:8080/api/accounts",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"accountHolderName\" :\"Suresh\",\r\n    \"balance\" : 100000\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/accounts",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "accounts"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Update a student",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/students",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "students"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "New Request",
+      "request": {
+        "method": "GET",
+        "header": []
+      },
+      "response": []
+    },
+    {
+      "name": "New Request",
+      "request": {
+        "method": "GET",
+        "header": []
+      },
+      "response": []
+    }
+  ]
+}
